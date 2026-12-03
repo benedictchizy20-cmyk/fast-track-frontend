@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fast Track Express - Global Cargo & Logistics</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet OpenStreetMap CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Fast Track Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-fasttrack sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#" onclick="showLandingView()">
+                <i class="fa-solid fa-truck-fast text-warning fs-3"></i>
+                <span class="brand-title">FAST TRACK <span>EXPRESS</span></span>
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-2 py-2 py-lg-0">
+                    <li class="nav-item"><a class="nav-link active" href="#" onclick="showLandingView()" id="i18n-nav-home">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#services" id="i18n-nav-services">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#fleet" id="i18n-nav-fleet">Our Fleet</a></li>
+                    
+                    <!-- Language Selector -->
+                    <li class="nav-item ms-lg-2">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-secondary text-white border-0"><i class="fa-solid fa-globe"></i></span>
+                            <select id="languageSelect" class="form-select form-select-sm bg-dark text-white border-0" onchange="changeLanguage(this.value)">
+                                <option value="en">English (US)</option>
+                                <option value="es">Español (Spain)</option>
+                                <option value="fr">Français (France)</option>
+                                <option value="de">Deutsch (Germany)</option>
+                            </select>
+                        </div>
+                    </li>
+
+                    <!-- Operator Portal Trigger -->
+                    <li class="nav-item ms-lg-2">
+                        <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#adminModal" onclick="renderAdminTable()">
+                            <i class="fa-solid fa-lock me-1"></i> <span id="i18n-nav-portal">Operator Portal</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SECTION 1: LANDING & TRACKING SEARCH -->
+    <div id="landingView">
+        <section class="hero-container position-relative">
+            <video class="hero-video" autoplay loop muted playsinline poster="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1920&q=80">
+                <source src="https://assets.mixkit.co/videos/preview/mixkit-cargo-ship-sailing-in-the-ocean-41551-large.mp4" type="video/mp4">
+            </video>
+            <div class="hero-overlay"></div>
+
+            <div class="container position-relative text-center text-white" style="z-index: 2;">
+                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-3 uppercase" id="i18n-badge-global">Next-Gen Cargo Logistics</span>
+                <h1 id="i18n-hero-title" class="display-4 fw-extrabold mb-3">Real-Time Global Express Tracking</h1>
+                <p id="i18n-hero-subtitle" class="lead text-white-50 mb-4 mx-auto" style="max-width: 650px;">
+                    Monitor your high-priority air and ocean freight movements live with precise telemetry and automated updates.
+                </p>
+
+                <div class="row justify-content-center">
+                    <div class="col-md-8 col-lg-6">
+                        <div class="input-group input-group-lg shadow-lg rounded-3 overflow-hidden">
+                            <input type="text" id="landingTrackingInput" class="form-control border-0 px-4" placeholder="Enter Tracking Code (e.g. FTE-982341)">
+                            <button class="btn btn-express px-4" type="button" onclick="handleTrackingSearch()">
+                                <i class="fa-solid fa-magnifying-glass me-1"></i> <span id="i18n-btn-track">Track Now</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SERVICES SECTION -->
+        <section id="services" class="py-5 bg-light">
+            <div class="container py-4">
+                <div class="text-center mb-5">
+                    <h6 class="text-uppercase text-warning fw-bold">Worldwide Capabilities</h6>
+                    <h2 class="fw-bold text-dark" id="i18n-title-services">Engineered For Fast Logistics</h2>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="card card-custom h-100 p-4 text-center">
+                            <div class="text-warning fs-1 mb-3"><i class="fa-solid fa-plane-departure"></i></div>
+                            <h5 class="fw-bold">Air Express Freight</h5>
+                            <p class="text-muted small mb-0">Priority air cargo routes connecting major hubs worldwide within 24–48 hours.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-custom h-100 p-4 text-center">
+                            <div class="text-warning fs-1 mb-3"><i class="fa-solid fa-ship"></i></div>
+                            <h5 class="fw-bold">Ocean Container Shipping</h5>
+                            <p class="text-muted small mb-0">Cost-effective FCL and LCL container vessel shipping with continuous position updates.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-custom h-100 p-4 text-center">
+                            <div class="text-warning fs-1 mb-3"><i class="fa-solid fa-comment-sms"></i></div>
+                            <h5 class="fw-bold">WhatsApp & Email Alerts</h5>
+                            <p class="text-muted small mb-0">Automated dispatch notices and PDF receipts sent directly to your phone and email.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- SECTION 2: LIVE CARGO TRACKING VIEW -->
+    <div id="trackingView" class="container my-5 pt-3" style="display: none;">
+        <button class="btn btn-sm btn-outline-secondary mb-4" onclick="showLandingView()">
+            <i class="fa-solid fa-arrow-left me-1"></i> <span id="i18n-btn-back">Back to Home</span>
+        </button>
+
+        <div class="row g-4">
+            <!-- Left Panel: Status & Timeline -->
+            <div class="col-lg-5">
+                <div class="card card-custom p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <small class="text-muted text-uppercase fw-bold">Tracking Code</small>
+                            <h4 class="fw-bold mb-0 text-primary-dark" id="displayTrackingCode">--</h4>
+                        </div>
+                        <span class="badge-express" id="displayStatusText">In Transit</span>
+                    </div>
+
+                    <hr class="text-muted opacity-25">
+
+                    <div class="row text-center my-3">
+                        <div class="col-6 border-end">
+                            <small class="text-muted d-block">Origin</small>
+                            <strong id="displayOrigin">--</strong>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block">Destination</small>
+                            <strong id="displayDestination">--</strong>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Transport:</span>
+                            <span class="fw-bold small" id="displayTransport">--</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small">ETA:</span>
+                            <span class="fw-bold text-success small" id="displayEta">--</span>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold mb-3">Shipment Progress</h6>
+                    <ul class="status-timeline" id="timelineList"></ul>
+
+                    <a id="downloadReceiptBtn" href="#" target="_blank" class="btn btn-outline-dark w-100 mt-3 rounded-3">
+                        <i class="fa-solid fa-file-pdf me-2 text-danger"></i> Download Official Receipt
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right Panel: Leaflet Map -->
+            <div class="col-lg-7">
+                <div class="card card-custom overflow-hidden">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3 px-4">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
+                            <span class="fw-bold small">LIVE MOVING CARGO TRACKER</span>
+                        </div>
+                        <span class="badge bg-secondary font-monospace" id="displayCoords">--</span>
+                    </div>
+                    <div id="tracking-map"></div>
+                    <div class="card-footer bg-white p-3 border-top-0 d-flex justify-content-between align-items-center text-muted small">
+                        <span><i class="fa-solid fa-satellite-dish me-1 text-primary"></i> Live Telemetry Connected</span>
+                        <span>Speed: <strong id="displaySpeed">--</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OPERATOR PORTAL MODAL -->
+    <div class="modal fade" id="adminModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-shield me-2 text-warning"></i> Fast Track Internal Portal</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist">
+                        <li class="nav-item"><button class="nav-link active fw-bold" id="tab-list" data-bs-toggle="tab" data-bs-target="#shipmentsTab">Database Shipments</button></li>
+                        <li class="nav-item"><button class="nav-link fw-bold" id="tab-new" data-bs-toggle="tab" data-bs-target="#createTab">Register New Shipment</button></li>
+                    </ul>
+
+                    <div class="tab-content" id="adminTabContent">
+                        <!-- Database Tab -->
+                        <div class="tab-pane fade show active" id="shipmentsTab">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Code</th>
+                                            <th>Sender → Receiver</th>
+                                            <th>Amount Paid</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminShipmentsTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Create Tab -->
+                        <div class="tab-pane fade" id="createTab">
+                            <form id="createShipmentForm" onsubmit="handleCreateShipment(event)">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Tracking Code</label>
+                                        <input type="text" class="form-control" id="newTrackingCode" placeholder="e.g. FTE-982341" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Transport Type</label>
+                                        <select class="form-select" id="newTransportType">
+                                            <option value="plane">Air Freight (Plane)</option>
+                                            <option value="ship">Ocean Freight (Ship)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Shipped Item Name</label>
+                                        <input type="text" class="form-control" id="newItemName" placeholder="e.g. Electronics & Samples" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Amount Paid ($ USD)</label>
+                                        <input type="number" step="0.01" class="form-control" id="newAmountPaid" placeholder="350.00" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Sender Full Name</label>
+                                        <input type="text" class="form-control" id="newSenderName" placeholder="Carlos Rodriguez" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Receiver Full Name</label>
+                                        <input type="text" class="form-control" id="newReceiverName" placeholder="Sarah Jenkins" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Receiver Postal Code</label>
+                                        <input type="text" class="form-control" id="newReceiverPostalCode" placeholder="33101" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-bold small">Receiver Street Address</label>
+                                        <input type="text" class="form-control" id="newReceiverAddress" placeholder="1044 Ocean Drive, Suite 300" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Origin City/Country</label>
+                                        <input type="text" class="form-control" id="newOrigin" placeholder="Madrid, Spain" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Destination City/Country</label>
+                                        <input type="text" class="form-control" id="newDestination" placeholder="Miami, USA" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Customer WhatsApp Phone</label>
+                                        <input type="tel" class="form-control" id="newCustomerPhone" placeholder="+34612345678">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Customer Email</label>
+                                        <input type="email" class="form-control" id="newCustomerEmail" placeholder="customer@email.com">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Notification Language</label>
+                                        <select class="form-select" id="newCustomerLanguage">
+                                            <option value="en" selected>English (EN)</option>
+                                            <option value="es">Español (ES)</option>
+                                            <option value="fr">Français (FR)</option>
+                                            <option value="de">Deutsch (DE)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 mt-4">
+                                        <button type="submit" class="btn btn-express w-100 py-2">
+                                            <i class="fa-solid fa-paper-plane me-1"></i> Register Shipment & Trigger Webhooks
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRO RECEIPT MODAL (FRONTEND) -->
+    <div class="modal fade" id="receiptModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-md modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fa-solid fa-receipt me-2 text-warning"></i>Official Cargo Receipt
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4" id="printableReceiptArea">
+                    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-1 text-dark">FAST TRACK EXPRESS</h5>
+                            <div class="small text-muted">Tracking ID: <strong id="rcptCode" class="text-dark">--</strong></div>
+                            <div class="small text-muted">Status: <strong id="rcptStatus" class="text-success">--</strong></div>
+                        </div>
+                        <div class="text-center">
+                            <div id="rcptQrCode" class="d-inline-block p-1 border rounded bg-white"></div>
+                            <div class="text-muted mt-1" style="font-size: 11px;">Scan to Track</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 small mb-3">
+                        <div class="col-6">
+                            <span class="text-muted d-block">Shipped Item</span>
+                            <strong id="rcptItemName" class="text-dark">--</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block">Transport Mode</span>
+                            <strong id="rcptTransport" class="text-dark">--</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block">Origin</span>
+                            <strong id="rcptOrigin">--</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block">Destination</span>
+                            <strong id="rcptDestination">--</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block">Sender</span>
+                            <strong id="rcptSender">--</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block">Receiver</span>
+                            <strong id="rcptReceiver">--</strong>
+                        </div>
+                        <div class="col-12">
+                            <span class="text-muted d-block">Delivery Address</span>
+                            <strong id="rcptAddress">--</strong>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded bg-warning bg-opacity-10 border border-warning d-flex justify-content-between align-items-center">
+                        <span class="fw-bold small text-dark">TOTAL PAID (USD)</span>
+                        <span class="fs-5 fw-bold text-dark" id="rcptAmount">$0.00</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-express btn-sm" onclick="window.print()">
+                        <i class="fa-solid fa-print me-1"></i> Print / Save PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Supabase JS Client for Realtime WebSockets -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="./js/language.js"></script>
+    <script src="./js/tracking.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
