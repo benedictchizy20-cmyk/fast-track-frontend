@@ -3,6 +3,8 @@ let animatedMarker = null;
 let supabaseRealtimeChannel = null;
 let movementInterval = null;
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 const CITY_COORDS = {
     lagos: [6.5244, 3.3792],
     berlin: [52.52, 13.405],
@@ -11,6 +13,27 @@ const CITY_COORDS = {
     london: [51.5072, -0.1276],
     'new york': [40.7128, -74.006]
 };
+
+function hasReachedTwoDays(createdAt) {
+    if (!createdAt) return false;
+    const createdDate = new Date(createdAt);
+    const now = new Date();
+
+    const startOfCreatedDay = Date.UTC(createdDate.getUTCFullYear(), createdDate.getUTCMonth(), createdDate.getUTCDate());
+    const startOfToday = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+
+    return Math.floor((startOfToday - startOfCreatedDay) / MS_PER_DAY) >= 2;
+}
+
+function isShipmentArrived(shipmentOrStatus, createdAt) {
+    if (typeof shipmentOrStatus === 'object' && shipmentOrStatus !== null) {
+        const statusText = (shipmentOrStatus.status || '').toLowerCase();
+        const created = shipmentOrStatus.createdAt || shipmentOrStatus.created_at;
+        return statusText.includes('arrived') || statusText.includes('delivered') || hasReachedTwoDays(created);
+    }
+    const statusText = String(shipmentOrStatus || '').toLowerCase();
+    return statusText.includes('arrived') || statusText.includes('delivered') || hasReachedTwoDays(createdAt);
+}
 
 function resolveCoords(placeText, fallback) {
     if (!placeText) return fallback;
@@ -36,16 +59,14 @@ function updateMarkerTelemetry(lat, lng, speedText = '680 km/h') {
     if (speedEl) speedEl.innerText = speedText;
 }
 
-function startRouteSimulation(waypoints, statusText = '') {
+function startRouteSimulation(waypoints, statusText = '', createdAt = null) {
     if (movementInterval) clearInterval(movementInterval);
 
-    const normalizedStatus = statusText.toLowerCase();
-    const isArrived = normalizedStatus.includes('arrived') || normalizedStatus.includes('delivered');
-
+    const arrived = isShipmentArrived(statusText, createdAt);
     const start = waypoints[0];
     const end = waypoints[waypoints.length - 1];
 
-    if (isArrived) {
+    if (arrived) {
         updateMarkerTelemetry(end[0], end[1], '0 km/h (At Destination)');
         return;
     }
@@ -85,6 +106,16 @@ function initializeTrackerMap(shipment) {
         ? shipment.route
         : [originCoords, destCoords];
 
+    const createdAt = shipment.createdAt || shipment.created_at;
+    const arrived = isShipmentArrived(shipment, createdAt);
+
+    if (arrived) {
+        const statusEl = document.getElementById('displayStatusText');
+        if (statusEl && !statusEl.innerText.toLowerCase().includes('arrived')) {
+            statusEl.innerText = 'Arrived - Waiting to be Cleared';
+        }
+    }
+
     map = L.map(mapContainer).setView(waypoints[0], 3);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
@@ -101,13 +132,20 @@ function initializeTrackerMap(shipment) {
         iconAnchor: [19, 19]
     });
 
-    const initialCoords = shipment.currentCoords || shipment.current_coords || waypoints[0];
+    const dest = waypoints[waypoints.length - 1];
+    const initialCoords = arrived
+        ? dest
+        : (shipment.currentCoords || shipment.current_coords || waypoints[0]);
+
     animatedMarker = L.marker(initialCoords, { icon: vehicleIcon }).addTo(map);
-    updateMarkerTelemetry(initialCoords[0], initialCoords[1], 'In Transit');
+    updateMarkerTelemetry(
+        initialCoords[0],
+        initialCoords[1],
+        arrived ? '0 km/h (At Destination)' : 'In Transit'
+    );
     map.fitBounds(waypoints, { padding: [40, 40] });
 
-    // Start smooth movement along the route until real coordinates arrive via Realtime
-    startRouteSimulation(waypoints, shipment.status);
+    startRouteSimulation(waypoints, shipment.status, createdAt);
 
     // Supabase Realtime listener for live database updates
     if (window.supabaseClient && CONFIG?.SUPABASE_URL && !CONFIG.SUPABASE_URL.includes('your-supabase')) {
@@ -141,7 +179,6 @@ function initializeTrackerMap(shipment) {
                             clearInterval(movementInterval);
                             movementInterval = null;
                         }
-                        const dest = waypoints[waypoints.length - 1];
                         updateMarkerTelemetry(dest[0], dest[1], `Arrived in ${shipment.destination || 'Destination'}`);
                     }
                 }
