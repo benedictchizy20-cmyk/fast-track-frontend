@@ -48,7 +48,7 @@
 
                     <!-- Operator Portal Trigger -->
                     <li class="nav-item ms-lg-2">
-                        <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#adminModal" onclick="renderAdminTable()">
+                        <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#adminModal" onclick="prepareAdminModal()">
                             <i class="fa-solid fa-lock me-1"></i> <span id="i18n-nav-portal">Operator Portal</span>
                         </button>
                     </li>
@@ -196,106 +196,146 @@
             <div class="modal-content">
                 <div class="modal-header bg-dark text-white">
                     <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-shield me-2 text-warning"></i> Fast Track Internal Portal</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-light btn-sm" id="adminLogoutBtn" style="display: none;" onclick="handleAdminLogout()">
+                            <i class="fa-solid fa-right-from-bracket me-1"></i> Lock Portal
+                        </button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
                 </div>
                 <div class="modal-body p-4">
-                    <ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist">
-                        <li class="nav-item"><button class="nav-link active fw-bold" id="tab-list" data-bs-toggle="tab" data-bs-target="#shipmentsTab">Database Shipments</button></li>
-                        <li class="nav-item"><button class="nav-link fw-bold" id="tab-new" data-bs-toggle="tab" data-bs-target="#createTab">Register New Shipment</button></li>
-                    </ul>
 
-                    <div class="tab-content" id="adminTabContent">
-                        <!-- Database Tab -->
-                        <div class="tab-pane fade show active" id="shipmentsTab">
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th>Code</th>
-                                            <th>Sender → Receiver</th>
-                                            <th>Amount Paid</th>
-                                            <th>Status</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="adminShipmentsTable"></tbody>
-                                </table>
+                    <!-- ADMIN LOGIN GATE (Shown when not signed in as admin) -->
+                    <div id="adminLoginBox" class="mx-auto" style="max-width: 420px;">
+                        <div class="text-center mb-3">
+                            <div class="text-warning fs-2 mb-2"><i class="fa-solid fa-shield-halved"></i></div>
+                            <h6 class="fw-bold mb-1">Admin Role Required</h6>
+                            <p class="text-muted small mb-0">Sign in with an authorized admin account to view shipments or register cargo.</p>
+                        </div>
+
+                        <div id="adminLoginError" class="alert alert-danger py-2 small" style="display: none;"></div>
+
+                        <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Admin Email</label>
+                                <input type="email" class="form-control" id="adminEmailInput" placeholder="admin@fasttrack.com" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Admin Password</label>
+                                <input type="password" class="form-control" id="adminPasswordInput" placeholder="Enter admin password" required>
+                            </div>
+                            <button type="submit" class="btn btn-express w-100 py-2" id="adminLoginSubmitBtn">
+                                <i class="fa-solid fa-key me-1"></i> Sign In as Admin
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- PROTECTED OPERATOR CONTENT (Hidden until signed in as admin) -->
+                    <div id="adminPortalContent" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-3 small text-muted">
+                            <span>Signed in as: <strong class="text-dark" id="adminActiveEmail">--</strong></span>
+                            <span class="badge bg-success">Role: admin</span>
+                        </div>
+
+                        <ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist">
+                            <li class="nav-item"><button class="nav-link active fw-bold" id="tab-list" data-bs-toggle="tab" data-bs-target="#shipmentsTab" onclick="renderAdminTable()">Database Shipments</button></li>
+                            <li class="nav-item"><button class="nav-link fw-bold" id="tab-new" data-bs-toggle="tab" data-bs-target="#createTab">Register New Shipment</button></li>
+                        </ul>
+
+                        <div class="tab-content" id="adminTabContent">
+                            <!-- Database Tab -->
+                            <div class="tab-pane fade show active" id="shipmentsTab">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Code</th>
+                                                <th>Sender → Receiver</th>
+                                                <th>Amount Paid</th>
+                                                <th>Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="adminShipmentsTable"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Create Tab -->
+                            <div class="tab-pane fade" id="createTab">
+                                <form id="createShipmentForm" onsubmit="handleCreateShipment(event)">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Tracking Code</label>
+                                            <input type="text" class="form-control" id="newTrackingCode" placeholder="e.g. FTE-982341" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Transport Type</label>
+                                            <select class="form-select" id="newTransportType">
+                                                <option value="plane">Air Freight (Plane)</option>
+                                                <option value="ship">Ocean Freight (Ship)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Shipped Item Name</label>
+                                            <input type="text" class="form-control" id="newItemName" placeholder="e.g. Electronics & Samples" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Amount Paid ($ USD)</label>
+                                            <input type="number" step="0.01" class="form-control" id="newAmountPaid" placeholder="350.00" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Sender Full Name</label>
+                                            <input type="text" class="form-control" id="newSenderName" placeholder="Carlos Rodriguez" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Receiver Full Name</label>
+                                            <input type="text" class="form-control" id="newReceiverName" placeholder="Sarah Jenkins" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Receiver Postal Code</label>
+                                            <input type="text" class="form-control" id="newReceiverPostalCode" placeholder="33101" required>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label fw-bold small">Receiver Street Address</label>
+                                            <input type="text" class="form-control" id="newReceiverAddress" placeholder="1044 Ocean Drive, Suite 300" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Origin City/Country</label>
+                                            <input type="text" class="form-control" id="newOrigin" placeholder="Madrid, Spain" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Destination City/Country</label>
+                                            <input type="text" class="form-control" id="newDestination" placeholder="Miami, USA" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Customer WhatsApp Phone</label>
+                                            <input type="tel" class="form-control" id="newCustomerPhone" placeholder="+34612345678">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Customer Email</label>
+                                            <input type="email" class="form-control" id="newCustomerEmail" placeholder="customer@email.com">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">Notification Language</label>
+                                            <select class="form-select" id="newCustomerLanguage">
+                                                <option value="en" selected>English (EN)</option>
+                                                <option value="es">Español (ES)</option>
+                                                <option value="fr">Français (FR)</option>
+                                                <option value="de">Deutsch (DE)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 mt-4">
+                                            <button type="submit" class="btn btn-express w-100 py-2">
+                                                <i class="fa-solid fa-paper-plane me-1"></i> Register Shipment & Trigger Webhooks
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
                             </div>
                         </div>
-
-                        <!-- Create Tab -->
-                        <div class="tab-pane fade" id="createTab">
-                            <form id="createShipmentForm" onsubmit="handleCreateShipment(event)">
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Tracking Code</label>
-                                        <input type="text" class="form-control" id="newTrackingCode" placeholder="e.g. FTE-982341" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Transport Type</label>
-                                        <select class="form-select" id="newTransportType">
-                                            <option value="plane">Air Freight (Plane)</option>
-                                            <option value="ship">Ocean Freight (Ship)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Shipped Item Name</label>
-                                        <input type="text" class="form-control" id="newItemName" placeholder="e.g. Electronics & Samples" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Amount Paid ($ USD)</label>
-                                        <input type="number" step="0.01" class="form-control" id="newAmountPaid" placeholder="350.00" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Sender Full Name</label>
-                                        <input type="text" class="form-control" id="newSenderName" placeholder="Carlos Rodriguez" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Receiver Full Name</label>
-                                        <input type="text" class="form-control" id="newReceiverName" placeholder="Sarah Jenkins" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Receiver Postal Code</label>
-                                        <input type="text" class="form-control" id="newReceiverPostalCode" placeholder="33101" required>
-                                    </div>
-                                    <div class="col-12">
-                                        <label class="form-label fw-bold small">Receiver Street Address</label>
-                                        <input type="text" class="form-control" id="newReceiverAddress" placeholder="1044 Ocean Drive, Suite 300" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Origin City/Country</label>
-                                        <input type="text" class="form-control" id="newOrigin" placeholder="Madrid, Spain" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Destination City/Country</label>
-                                        <input type="text" class="form-control" id="newDestination" placeholder="Miami, USA" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Customer WhatsApp Phone</label>
-                                        <input type="tel" class="form-control" id="newCustomerPhone" placeholder="+34612345678">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Customer Email</label>
-                                        <input type="email" class="form-control" id="newCustomerEmail" placeholder="customer@email.com">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold small">Notification Language</label>
-                                        <select class="form-select" id="newCustomerLanguage">
-                                            <option value="en" selected>English (EN)</option>
-                                            <option value="es">Español (ES)</option>
-                                            <option value="fr">Français (FR)</option>
-                                            <option value="de">Deutsch (DE)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-12 mt-4">
-                                        <button type="submit" class="btn btn-express w-100 py-2">
-                                            <i class="fa-solid fa-paper-plane me-1"></i> Register Shipment & Trigger Webhooks
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
                     </div>
+
                 </div>
             </div>
         </div>

@@ -1,6 +1,87 @@
 const frontendItemCache = {};
 let lastCreatedShipment = null;
 
+function syncAdminPortalView() {
+    const isLoggedIn = typeof API !== 'undefined' && API.isAdminLoggedIn();
+    const loginBox = document.getElementById('adminLoginBox');
+    const portalContent = document.getElementById('adminPortalContent');
+    const logoutBtn = document.getElementById('adminLogoutBtn');
+    const activeEmailEl = document.getElementById('adminActiveEmail');
+
+    if (loginBox) {
+        loginBox.style.display = isLoggedIn ? 'none' : 'block';
+    }
+    if (portalContent) {
+        portalContent.style.display = isLoggedIn ? 'block' : 'none';
+    }
+    if (logoutBtn) {
+        logoutBtn.style.display = isLoggedIn ? 'inline-block' : 'none';
+    }
+    if (activeEmailEl && isLoggedIn) {
+        activeEmailEl.innerText = API.getAdminEmail() || 'Admin';
+    }
+}
+
+function prepareAdminModal() {
+    const errorEl = document.getElementById('adminLoginError');
+    if (errorEl) {
+        errorEl.style.display = 'none';
+        errorEl.innerText = '';
+    }
+
+    syncAdminPortalView();
+
+    if (API.isAdminLoggedIn()) {
+        renderAdminTable();
+    }
+}
+
+async function handleAdminLogin(event) {
+    event.preventDefault();
+
+    const emailInput = document.getElementById('adminEmailInput');
+    const passwordInput = document.getElementById('adminPasswordInput');
+    const errorEl = document.getElementById('adminLoginError');
+    const submitBtn = document.getElementById('adminLoginSubmitBtn');
+
+    const email = emailInput ? emailInput.value.trim() : '';
+    const password = passwordInput ? passwordInput.value : '';
+
+    if (errorEl) {
+        errorEl.style.display = 'none';
+        errorEl.innerText = '';
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Signing In...`;
+    }
+
+    try {
+        await API.loginAdmin(email, password);
+        if (passwordInput) passwordInput.value = '';
+        syncAdminPortalView();
+        await renderAdminTable();
+    } catch (error) {
+        if (errorEl) {
+            errorEl.innerText = error.message || 'Invalid admin credentials.';
+            errorEl.style.display = 'block';
+        }
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-key me-1"></i> Sign In as Admin`;
+        }
+    }
+}
+
+function handleAdminLogout() {
+    API.logoutAdmin();
+    const tableBody = document.getElementById('adminShipmentsTable');
+    if (tableBody) tableBody.innerHTML = '';
+    syncAdminPortalView();
+}
+
 function openFrontendReceipt(shipment) {
     if (!shipment) return;
 
@@ -44,10 +125,22 @@ function openFrontendReceipt(shipment) {
 async function renderAdminTable() {
     const tableBody = document.getElementById('adminShipmentsTable');
     if (!tableBody) return;
+
+    if (!API.isAdminLoggedIn()) {
+        syncAdminPortalView();
+        return;
+    }
+
     tableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Fetching database records...</td></tr>`;
 
     try {
         const shipments = await API.getAllShipments();
+
+        if (!API.isAdminLoggedIn()) {
+            syncAdminPortalView();
+            return;
+        }
+
         tableBody.innerHTML = '';
 
         if (!shipments || shipments.length === 0) {
@@ -73,6 +166,12 @@ async function renderAdminTable() {
 
 async function handleCreateShipment(event) {
     event.preventDefault();
+
+    if (!API.isAdminLoggedIn()) {
+        syncAdminPortalView();
+        alert('Please sign in as an admin first.');
+        return;
+    }
 
     const languageEl = document.getElementById('newCustomerLanguage');
     const itemNameEl = document.getElementById('newItemName');
@@ -111,6 +210,9 @@ async function handleCreateShipment(event) {
         bootstrap.Tab.getOrCreateInstance(document.getElementById('tab-list')).show();
         openFrontendReceipt(lastCreatedShipment);
     } catch (error) {
+        if (!API.isAdminLoggedIn()) {
+            syncAdminPortalView();
+        }
         alert(`Creation failed: ${error.message}`);
     }
 }
